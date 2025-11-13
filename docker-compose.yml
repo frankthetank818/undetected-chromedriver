@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  # Main undetected-chromedriver service
+  undetected-chrome:
+    build: .
+    container_name: undetected-chrome
+    ports:
+      # WebDriver API - connect from host via http://localhost:4444/wd/hub
+      - "4444:4444"
+      # VNC port for viewing browser (password: secret)
+      - "5900:5900"
+    volumes:
+      # Mount downloads directory
+      - ./downloads:/home/seluser/Downloads
+      # Persist Chrome user data (profiles, cookies, cache)
+      - chrome-data:/home/seluser/.config/google-chrome
+    environment:
+      # Display settings
+      - DISPLAY=:99
+      - SCREEN_WIDTH=1920
+      - SCREEN_HEIGHT=1080
+      - SCREEN_DEPTH=24
+      # Timezone
+      - TZ=America/New_York
+    # Shared memory size (required for Chrome stability)
+    shm_size: 2gb
+    # Resource limits (optional but recommended)
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          memory: 512M
+    restart: unless-stopped
+    networks:
+      - scraper-network
+
+  # Alternative: Use official Selenium Chrome with standalone setup
+  # Uncomment this if you prefer the official Selenium image
+  # selenium-chrome:
+  #   image: selenium/standalone-chrome:latest
+  #   container_name: selenium-chrome
+  #   ports:
+  #     - "4444:4444"
+  #     - "7900:7900"  # noVNC web interface
+  #   shm_size: 2gb
+  #   environment:
+  #     - SE_NODE_MAX_SESSIONS=5
+  #     - SE_NODE_SESSION_TIMEOUT=300
+  #     - SE_SCREEN_WIDTH=1920
+  #     - SE_SCREEN_HEIGHT=1080
+  #   volumes:
+  #     - ./downloads:/home/seluser/downloads
+  #   networks:
+  #     - scraper-network
+
+  # Example: Multiple Chrome instances for parallel scraping
+  chrome-worker-1:
+    build: .
+    container_name: chrome-worker-1
+    ports:
+      - "4445:4444"
+      - "5901:5900"
+    volumes:
+      - ./downloads:/home/seluser/Downloads
+    environment:
+      - DISPLAY=:99
+      - SCREEN_WIDTH=1280
+      - SCREEN_HEIGHT=720
+    shm_size: 2gb
+    restart: unless-stopped
+    networks:
+      - scraper-network
+    profiles:
+      - multi-worker  # Only starts with: docker-compose --profile multi-worker up
+
+  chrome-worker-2:
+    build: .
+    container_name: chrome-worker-2
+    ports:
+      - "4446:4444"
+      - "5902:5900"
+    volumes:
+      - ./downloads:/home/seluser/Downloads
+    environment:
+      - DISPLAY=:99
+      - SCREEN_WIDTH=1280
+      - SCREEN_HEIGHT=720
+    shm_size: 2gb
+    restart: unless-stopped
+    networks:
+      - scraper-network
+    profiles:
+      - multi-worker  # Only starts with: docker-compose --profile multi-worker up
+
+volumes:
+  chrome-data:
+    driver: local
+
+networks:
+  scraper-network:
+    driver: bridge

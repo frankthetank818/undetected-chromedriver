@@ -22,6 +22,41 @@ or , if you're feeling adventurous, install directly via github
 pip install git+https://www.github.com/ultrafunkamsterdam/undetected-chromedriver@master     # replace @master with @branchname for other branches
 ```
 
+## Docker ##
+
+Run undetected-chromedriver in Docker for isolated, scalable web scraping:
+
+```bash
+# Quick start with docker-compose
+docker-compose up -d
+
+# Connect from your Python script on host
+python example/docker_remote_example.py
+```
+
+**Features:**
+- 🐳 Isolated browser environment
+- 🔄 Easy scaling with multiple instances
+- 🖥️ VNC support for viewing browser
+- 📦 Pre-configured with all dependencies
+
+**Connection from host:**
+```python
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
+
+chrome_options = Options()
+chrome_options.add_argument('--no-sandbox')
+
+driver = webdriver.Remote(
+    command_executor='http://localhost:4444/wd/hub',  # or http://10.0.0.19:4444
+    options=chrome_options
+)
+driver.get('https://example.com')
+driver.quit()
+```
+
+📖 **Full Docker documentation:** [DOCKER.md](DOCKER.md)
 
 - - -
 ## Message for all ##
